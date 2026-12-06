@@ -14,25 +14,37 @@ jobs:
   build:
     runs-on: windows-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    defaults:
+      run:
+        shell: pwsh
 
-      - name: Setup .NET
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          clean: true
+          fetch-depth: 1
+
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: '8.0.x'
 
-      - name: Find and build project
-        shell: pwsh
+      - name: Locate project
         run: |
-          $project = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter *.csproj -Recurse | Select-Object -First 1
+          Write-Host "Workspace: $env:GITHUB_WORKSPACE"
+          Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter *.csproj
+          $project = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter PHONKY_ILYHA_MONESY_SO2.csproj | Select-Object -First 1
           if (-not $project) {
-            throw "Файл проекта .csproj не найден"
+            throw "Project file not found"
           }
-          dotnet publish "$($project.FullName)" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:GITHUB_WORKSPACE\publish"
+          "PROJECT_PATH=$($project.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Upload EXE
+      - name: Build Windows EXE
+        run: |
+          dotnet publish "$env:PROJECT_PATH" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:GITHUB_WORKSPACE\publish"
+
+      - name: Upload Windows EXE
         uses: actions/upload-artifact@v4
         with:
           name: PHONKY-SO2-Windows
