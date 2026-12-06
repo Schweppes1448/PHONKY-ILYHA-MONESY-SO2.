@@ -1,5 +1,5 @@
 
-name: PHONKY SO2 — Build Windows EXE
+name: PHONKY SO2 - Build Windows EXE
 
 on:
   workflow_dispatch:
@@ -23,8 +23,14 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Build Windows EXE
-        run: dotnet publish PHONKY_ILYHA_MONESY_SO2.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+      - name: Find and build project
+        shell: pwsh
+        run: |
+          $project = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter *.csproj -Recurse | Select-Object -First 1
+          if (-not $project) {
+            throw "Файл проекта .csproj не найден"
+          }
+          dotnet publish "$($project.FullName)" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$env:GITHUB_WORKSPACE\publish"
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
